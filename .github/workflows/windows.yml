@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/windows.yml'
-      - 'GeoLog_DDH_Windows_0103.zip'
+      - 'GeoLog_DDH_Windows_0104.zip'
 permissions:
   contents: read
 jobs:
@@ -18,7 +18,7 @@ jobs:
         with:
           node-version: '22'
       - name: Extraer proyecto
-        run: Expand-Archive GeoLog_DDH_Windows_0103.zip -DestinationPath build
+        run: Expand-Archive GeoLog_DDH_Windows_0104.zip -DestinationPath build
       - name: Validar datos y sintaxis
         working-directory: build/GeoLog_Desktop
         run: |
