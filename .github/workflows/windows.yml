@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/windows.yml'
-      - 'GeoLog_DDH_Windows_0104.zip'
+      - 'GeoLog_DDH_Windows_0105.zip'
 permissions:
   contents: read
 jobs:
@@ -18,11 +18,13 @@ jobs:
         with:
           node-version: '22'
       - name: Extraer proyecto
-        run: Expand-Archive GeoLog_DDH_Windows_0104.zip -DestinationPath build
+        run: Expand-Archive GeoLog_DDH_Windows_0105.zip -DestinationPath build
       - name: Validar datos y sintaxis
         working-directory: build/GeoLog_Desktop
         run: |
           node tests/core.test.js
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node tests/columns.test.js
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node --check app/src/main/assets/desktop.js
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
