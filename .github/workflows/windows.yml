@@ -1,0 +1,43 @@
+name: Compilar GeoLog Windows Silver X
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/windows.yml'
+      - 'GeoLog_DDH_Windows_Revision.zip'
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Extraer proyecto
+        run: Expand-Archive GeoLog_DDH_Windows_Revision.zip -DestinationPath build
+      - name: Validar datos y sintaxis
+        working-directory: build/GeoLog_Desktop
+        run: |
+          node tests/core.test.js
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node --check app/src/main/assets/desktop.js
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node --check app/src/main/assets/graphic.js
+      - name: Instalar dependencias
+        working-directory: build/GeoLog_Desktop
+        run: npm install --no-audit --no-fund
+      - name: Generar instalador
+        working-directory: build/GeoLog_Desktop
+        run: npm run dist
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GeoLog-DDH-Windows
+          path: build/GeoLog_Desktop/dist/GeoLog-DDH-Windows-Setup.exe
+          if-no-files-found: error
+          retention-days: 14
