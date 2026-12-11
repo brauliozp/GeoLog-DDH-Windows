@@ -5,7 +5,8 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/windows.yml'
-      - 'GeoLog_DDH_Windows_0109.zip'
+      - '**/*.zip'
+      - '*.zip'
 permissions:
   contents: read
 jobs:
@@ -18,7 +19,27 @@ jobs:
         with:
           node-version: '22'
       - name: Extraer proyecto
-        run: Expand-Archive GeoLog_DDH_Windows_0109.zip -DestinationPath build
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Write-Host "Commit: $env:GITHUB_SHA"
+          Write-Host "Repositorio: $env:GITHUB_WORKSPACE"
+          $zips = @(Get-ChildItem -LiteralPath $env:GITHUB_WORKSPACE -Recurse -File -Filter '*.zip' | Where-Object { $_.FullName -notmatch '[\\/]\.git[\\/]' })
+          Write-Host 'Archivos ZIP encontrados:'
+          $zips | ForEach-Object { Write-Host $_.FullName }
+          $exact = @($zips | Where-Object { $_.Name -eq 'GeoLog_DDH_Windows_0109.zip' })
+          $matches109 = @($zips | Where-Object { $_.Name -match '^GeoLog_DDH_Windows_0109(?:[ _-]*\(\d+\))?\.zip$' })
+          if ($exact.Count -eq 1) { $zip = $exact[0] }
+          elseif ($exact.Count -gt 1) { throw 'Hay varios ZIP con el nombre exacto de la version 0.10.9. Deja solo uno.' }
+          elseif ($matches109.Count -eq 1) { $zip = $matches109[0] }
+          else { throw 'No se encontro un ZIP unico de la version 0.10.9. Sube GeoLog_DDH_Windows_0109.zip a main y confirma el commit. No se compilara una version anterior.' }
+          Write-Host "Usando: $($zip.FullName)"
+          Expand-Archive -LiteralPath $zip.FullName -DestinationPath (Join-Path $env:GITHUB_WORKSPACE 'build') -Force
+          $project = Join-Path $env:GITHUB_WORKSPACE 'build/GeoLog_Desktop/package.json'
+          if (-not (Test-Path -LiteralPath $project -PathType Leaf)) { throw 'El ZIP no contiene GeoLog_Desktop/package.json.' }
+          $version = (Get-Content -LiteralPath $project -Raw | ConvertFrom-Json).version
+          if ($version -ne '0.10.9') { throw "Version incorrecta: $version. Se requiere 0.10.9." }
+          Write-Host "Version confirmada: $version"
       - name: Validar datos y sintaxis
         working-directory: build/GeoLog_Desktop
         run: |
